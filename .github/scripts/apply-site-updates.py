@@ -250,12 +250,12 @@ landing_text = landing.read_text()
 if "import QuoteCalculator from '../components/QuoteCalculator';" not in landing_text:
     landing_text = landing_text.replace(
         "import RateTable from '../components/RateTable';",
-        "import RateTable from '../components/RateTable';\\nimport QuoteCalculator from '../components/QuoteCalculator';",
+        "import RateTable from '../components/RateTable';\nimport QuoteCalculator from '../components/QuoteCalculator';",
     )
 if "<QuoteCalculator bands={data.bands} />" not in landing_text:
     landing_text = landing_text.replace(
         "        <RateTable bands={data.bands} />",
-        "        <RateTable bands={data.bands} />\\n        <QuoteCalculator bands={data.bands} />",
+        "        <RateTable bands={data.bands} />\n        <QuoteCalculator bands={data.bands} />",
     )
 landing.write_text(landing_text)
 
@@ -368,11 +368,7 @@ export default function QuoteCalculator({ bands }: Props) {
           </div>
 
           <a
-            href={`#contact${pickup || dropoff || moveDate ? `?pickup=${encodeURIComponent(pickup)}&dropoff=${encodeURIComponent(dropoff)}&date=${encodeURIComponent(moveDate)}&truck=${encodeURIComponent(truck)}&distance=${encodeURIComponent(distance)}` : ''}`}
-            onClick={() => {
-              const params = new URLSearchParams({ pickup, dropoff, date: moveDate, truck, distance });
-              window.sessionStorage.setItem('markys-estimate', params.toString());
-            }}
+            href="#contact"
             className="mt-5 inline-flex w-full items-center justify-center rounded-md bg-signal px-5 py-4 text-xs font-bold uppercase tracking-[0.14em] text-ink-950 transition hover:bg-ink-950 hover:text-bone-50"
           >
             Request my exact quote
