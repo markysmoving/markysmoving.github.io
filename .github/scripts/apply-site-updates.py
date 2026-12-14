@@ -383,3 +383,63 @@ export default function QuoteCalculator({ bands }: Props) {
 }
 '''
 (root / "src/components/QuoteCalculator.tsx").write_text(calculator)
+
+# QUOTE_HANDOFF_AND_RATE_LOCK
+# Keep the public rate card and the calculator on one authoritative published schedule.
+rates_path = root / "src/lib/useSite.ts"
+rates_text = rates_path.read_text()
+rates_text = rates_text.replace("setData({ ...result, bands: alignedBands });", "setData({ ...result, bands: buildStaticRateBands() });")
+rates_path.write_text(rates_text)
+
+# Carry the estimate selections into the contact form so customers do not re-enter them.
+calc_path = root / "src/components/QuoteCalculator.tsx"
+calc_text = calc_path.read_text()
+calc_text = calc_text.replace(
+    'href="#contact"',
+    'href={`/?pickup=${encodeURIComponent(pickup)}&dropoff=${encodeURIComponent(dropoff)}&date=${encodeURIComponent(moveDate)}&truck=${encodeURIComponent(truck)}&distance=${encodeURIComponent(distance)}&estimate=${encodeURIComponent(estimate ? `${estimate.price_low}-${estimate.price_high}` : "")}#contact`}',
+)
+calc_path.write_text(calc_text)
+
+contact_path = root / "src/components/Contact.tsx"
+contact_text = contact_path.read_text()
+if "const quoteParams = new URLSearchParams(window.location.search);" not in contact_text:
+    contact_text = contact_text.replace(
+        "export default function Contact({ contact, brand, urgency }: Props) {",
+        """export default function Contact({ contact, brand, urgency }: Props) {
+  const quoteParams = new URLSearchParams(window.location.search);
+  const quoteTruck = quoteParams.get('truck') || '';
+  const quoteDistance = quoteParams.get('distance') || '';
+  const quoteEstimate = quoteParams.get('estimate') || '';"""
+    )
+    contact_text = contact_text.replace(
+        "const [pickup, setPickup] = useState('');",
+        "const [pickup, setPickup] = useState(quoteParams.get('pickup') || '');"
+    )
+    contact_text = contact_text.replace(
+        "const [dropoff, setDropoff] = useState('');",
+        "const [dropoff, setDropoff] = useState(quoteParams.get('dropoff') || '');"
+    )
+    contact_text = contact_text.replace(
+        "const [moveDate, setMoveDate] = useState('');",
+        "const [moveDate, setMoveDate] = useState(quoteParams.get('date') || '');"
+    )
+    contact_text = contact_text.replace(
+        "`Bedrooms: ${bedrooms}`,",
+        "`Bedrooms: ${bedrooms}`,\n      quoteTruck ? `Selected truck: ${quoteTruck}` : null,\n      quoteDistance ? `One-way mileage band: ${quoteDistance}` : null,\n      quoteEstimate ? `Website planning range: $${quoteEstimate.replace('-', '–')}` : null,"
+    )
+    contact_text = contact_text.replace(
+        "].join('\\n');",
+        "].filter(Boolean).join('\\n');"
+    )
+    contact_text = contact_text.replace(
+        "          <p className=\"mt-4 rounded-md border border-ink-900/10 bg-bone-50 px-4 py-3 text-xs leading-relaxed text-ink-600\">\n            {urgency}\n          </p>",
+        """          <p className="mt-4 rounded-md border border-ink-900/10 bg-bone-50 px-4 py-3 text-xs leading-relaxed text-ink-600">
+            {urgency}
+          </p>
+          {quoteTruck && (
+            <p className="mt-3 rounded-md border border-signal/40 bg-signal/10 px-4 py-3 text-xs leading-relaxed text-ink-700">
+              Your estimate selection is attached: {quoteTruck}, {quoteDistance || 'mileage to confirm'}, {quoteEstimate ? `$${quoteEstimate.replace('-', '–')}` : 'custom range'}. You can change any move details below.
+            </p>
+          )}"""
+    )
+    contact_path.write_text(contact_text)
