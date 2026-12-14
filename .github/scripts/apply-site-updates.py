@@ -443,3 +443,45 @@ if "const quoteParams = new URLSearchParams(window.location.search);" not in con
           )}"""
     )
     contact_path.write_text(contact_text)
+
+# FINAL_PREFILL_STATE_AND_MESSAGE_PATCH
+# Preserve the selected truck/mileage when the calculator reloads from its quote URL.
+calc_path = root / "src/components/QuoteCalculator.tsx"
+calc_text = calc_path.read_text()
+calc_text = calc_text.replace(
+    "const [truck, setTruck] = useState(TRUCKS[2].size);",
+    "const [truck, setTruck] = useState(() => TRUCKS.find((item) => item.size === new URLSearchParams(window.location.search).get('truck'))?.size ?? TRUCKS[2].size);"
+)
+calc_text = calc_text.replace(
+    "const [distance, setDistance] = useState(DISTANCES[0]);",
+    "const [distance, setDistance] = useState(() => DISTANCES.find((item) => item === new URLSearchParams(window.location.search).get('distance')) ?? DISTANCES[0]);"
+)
+calc_text = calc_text.replace(
+    "const [moveDate, setMoveDate] = useState('');",
+    "const [moveDate, setMoveDate] = useState(() => new URLSearchParams(window.location.search).get('date') || '');"
+)
+calc_text = calc_text.replace(
+    "const [pickup, setPickup] = useState('');",
+    "const [pickup, setPickup] = useState(() => new URLSearchParams(window.location.search).get('pickup') || '');"
+)
+calc_text = calc_text.replace(
+    "const [dropoff, setDropoff] = useState('');",
+    "const [dropoff, setDropoff] = useState(() => new URLSearchParams(window.location.search).get('dropoff') || '');"
+)
+calc_path.write_text(calc_text)
+
+# Include the calculator selections in the actual prefilled message sent to the chosen messaging app.
+contact_path = root / "src/components/Contact.tsx"
+contact_text = contact_path.read_text()
+needle = r"      `Bedrooms: ${bedrooms}`,"
+replacement = r"""      `Bedrooms: ${bedrooms}`,
+      quoteTruck ? `Selected truck: ${quoteTruck}` : null,
+      quoteDistance ? `One-way mileage band: ${quoteDistance}` : null,
+      quoteEstimate ? `Website planning range: $${quoteEstimate.replace('-', '–')}` : null,"""
+if needle in contact_text and "Selected truck: ${quoteTruck}" not in contact_text:
+    contact_text = contact_text.replace(needle, replacement, 1)
+join_needle = r"].join('\n');"
+join_replacement = r"].filter(Boolean).join('\n');"
+if join_needle in contact_text:
+    contact_text = contact_text.replace(join_needle, join_replacement, 1)
+contact_path.write_text(contact_text)
