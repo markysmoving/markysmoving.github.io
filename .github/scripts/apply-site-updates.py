@@ -487,7 +487,7 @@ if join_needle in contact_text:
 contact_path.write_text(contact_text)
 
 
-// AUTOMATIC_ROUTE_MILEAGE_PATCH
+# AUTOMATIC_ROUTE_MILEAGE_PATCH
 # Resolve the two entered addresses to a road distance and select the matching rate band.
 # This uses public OpenStreetMap/OSRM demo services without exposing a private API key.
 # Keep the manual mileage selector as a fallback if either public service is unavailable.
