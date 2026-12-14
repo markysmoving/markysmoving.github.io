@@ -16,6 +16,57 @@ text = text.replace("  const bigNameNote = settingValue(data, 'big_name_note');\
 text = text.replace("<RateTable bands={data.bands} bigNameNote={bigNameNote} />", "<RateTable bands={data.bands} />")
 landing.write_text(text)
 
+
+# Rebase every displayed and calculated estimate on a conservative NYC market-informed
+# truck-size schedule. Competitor public prices are service-specific starting points,
+# not like-for-like truck tariffs (see the comparison cards in RateTable.tsx).
+rates_path = root / "src/lib/useSite.ts"
+rates_text = rates_path.read_text()
+old_rates = """const BASE_TRUCK_RATES = [
+  { truck_size: '10ft Cargo Van', price_low: 450, price_high: 650, movers: 2, hours: 3 },
+  { truck_size: '14ft Truck', price_low: 700, price_high: 950, movers: 2, hours: 4 },
+  { truck_size: '16ft Truck', price_low: 900, price_high: 1200, movers: 3, hours: 4 },
+  { truck_size: '20ft Truck', price_low: 1200, price_high: 1600, movers: 3, hours: 5 },
+  { truck_size: '26ft Truck', price_low: 1500, price_high: 2100, movers: 4, hours: 6 },
+];"""
+new_rates = """const BASE_TRUCK_RATES = [
+  { truck_size: '10ft Cargo Van', price_low: 350, price_high: 500, movers: 2, hours: 3 },
+  { truck_size: '14ft Truck', price_low: 500, price_high: 700, movers: 2, hours: 4 },
+  { truck_size: '16ft Truck', price_low: 650, price_high: 900, movers: 3, hours: 4 },
+  { truck_size: '20ft Truck', price_low: 850, price_high: 1200, movers: 3, hours: 5 },
+  { truck_size: '26ft Truck', price_low: 1100, price_high: 1600, movers: 4, hours: 6 },
+];"""
+if old_rates not in rates_text:
+    raise SystemExit("Expected BASE_TRUCK_RATES block was not found; refusing a partial pricing update.")
+rates_text = rates_text.replace(old_rates, new_rates, 1)
+old_set = "      setData(result);"
+new_set = """      const marketBase: Record<string, { low: number; high: number }> = {
+        '10ft Cargo Van': { low: 350, high: 500 },
+        '14ft Truck': { low: 500, high: 700 },
+        '16ft Truck': { low: 650, high: 900 },
+        '20ft Truck': { low: 850, high: 1200 },
+        '26ft Truck': { low: 1100, high: 1600 },
+      };
+      const mileage: Record<string, number> = {
+        '0-15 miles': 1,
+        '16-25 miles': 1.12,
+        '26-50 miles': 1.25,
+        '51+ miles': 1.5,
+      };
+      const round25 = (value: number) => Math.round(value / 25) * 25;
+      const alignedBands = result.bands.map((band) => {
+        const base = marketBase[band.truck_size];
+        const factor = mileage[band.distance_tier];
+        return base && factor
+          ? { ...band, price_low: round25(base.low * factor), price_high: round25(base.high * factor) }
+          : band;
+      });
+      setData({ ...result, bands: alignedBands });"""
+if old_set not in rates_text:
+    raise SystemExit("Expected API data assignment was not found; refusing a partial pricing update.")
+rates_text = rates_text.replace(old_set, new_set, 1)
+rates_path.write_text(rates_text)
+
 rate_table = r'''import { motion } from 'framer-motion';
 import type { Band } from '../lib/types';
 import { money } from '../lib/format';
