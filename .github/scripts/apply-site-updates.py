@@ -243,3 +243,147 @@ export default function RateTable({ bands }: Props) {
 }
 '''
 (root / "src/components/RateTable.tsx").write_text(rate_table)
+
+# QUOTE_CALCULATOR_PATCH
+# Add a client-side estimate tool that uses the same live rate bands as the rate card.
+landing_text = landing.read_text()
+if "import QuoteCalculator from '../components/QuoteCalculator';" not in landing_text:
+    landing_text = landing_text.replace(
+        "import RateTable from '../components/RateTable';",
+        "import RateTable from '../components/RateTable';\\nimport QuoteCalculator from '../components/QuoteCalculator';",
+    )
+if "<QuoteCalculator bands={data.bands} />" not in landing_text:
+    landing_text = landing_text.replace(
+        "        <RateTable bands={data.bands} />",
+        "        <RateTable bands={data.bands} />\\n        <QuoteCalculator bands={data.bands} />",
+    )
+landing.write_text(landing_text)
+
+calculator = r'''import { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import type { Band } from '../lib/types';
+import { money } from '../lib/format';
+
+type Props = { bands: Band[] };
+
+const TRUCKS = [
+  { size: '10ft Cargo Van', label: 'Studio / small room', capacity: '≈245 cu ft' },
+  { size: '14ft Truck', label: '1 bedroom', capacity: '≈650–760 cu ft' },
+  { size: '16ft Truck', label: '2 bedrooms', capacity: '≈760–900 cu ft' },
+  { size: '20ft Truck', label: '3 bedrooms', capacity: '≈1,016 cu ft' },
+  { size: '26ft Truck', label: '4+ bedrooms / large home', capacity: '≈1,682 cu ft' },
+];
+
+const DISTANCES = ['0-15 miles', '16-25 miles', '26-50 miles', '51+ miles'];
+
+export default function QuoteCalculator({ bands }: Props) {
+  const [truck, setTruck] = useState(TRUCKS[2].size);
+  const [distance, setDistance] = useState(DISTANCES[0]);
+  const [moveDate, setMoveDate] = useState('');
+  const [pickup, setPickup] = useState('');
+  const [dropoff, setDropoff] = useState('');
+
+  const estimate = useMemo(
+    () => bands.find((band) => band.truck_size === truck && band.distance_tier === distance),
+    [bands, truck, distance],
+  );
+
+  const fieldClass =
+    'mt-2 w-full rounded-md border border-ink-900/15 bg-white px-4 py-3 text-sm text-ink-900 outline-none focus:border-ink-900 focus:ring-2 focus:ring-signal/60';
+
+  return (
+    <section id="quick-estimate" className="bg-ink-950 py-20 text-bone-50 sm:py-24">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_0.9fr] lg:items-center lg:px-8">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-signal">Instant planning estimate</p>
+          <h2 className="display mt-3 text-[clamp(2.4rem,5vw,4rem)]">Get a ballpark number.</h2>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-bone-200/75">
+            Choose the truck size and one-way mileage range to see the current planning price range.
+            No payment and no commitment. This is an estimate, not a guaranteed carrier quote.
+          </p>
+          <ul className="mt-7 space-y-3 text-sm text-bone-100/85">
+            <li>• Uses the same truck and mileage rates shown above.</li>
+            <li>• Final pricing is confirmed after inventory, access, date and service details are reviewed.</li>
+            <li>• For 51+ miles, the displayed range is a starting point; a route-specific quote is required.</li>
+          </ul>
+        </div>
+
+        <motion.div
+          initial={{ y: 14, opacity: 0 }}
+          whileInView={{ y: 0, opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4 }}
+          className="rounded-xl border border-white/15 bg-white p-6 text-ink-950 sm:p-8"
+        >
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="block sm:col-span-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-500">Move size / truck</span>
+              <select value={truck} onChange={(event) => setTruck(event.target.value)} className={fieldClass}>
+                {TRUCKS.map((item) => (
+                  <option key={item.size} value={item.size}>{item.label} — {item.size}</option>
+                ))}
+              </select>
+              <span className="mt-1 block text-xs text-ink-400">
+                {TRUCKS.find((item) => item.size === truck)?.capacity} approximate capacity
+              </span>
+            </label>
+
+            <label className="block sm:col-span-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-500">One-way mileage</span>
+              <select value={distance} onChange={(event) => setDistance(event.target.value)} className={fieldClass}>
+                <option value="0-15 miles">0–15 miles</option>
+                <option value="16-25 miles">16–25 miles</option>
+                <option value="26-50 miles">26–50 miles</option>
+                <option value="51+ miles">51+ miles</option>
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-500">Pickup area</span>
+              <input value={pickup} onChange={(event) => setPickup(event.target.value)} placeholder="Brooklyn, NY" className={fieldClass} />
+            </label>
+            <label className="block">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-500">Drop-off area</span>
+              <input value={dropoff} onChange={(event) => setDropoff(event.target.value)} placeholder="Manhattan, NY" className={fieldClass} />
+            </label>
+
+            <label className="block sm:col-span-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-500">Move date (optional)</span>
+              <input type="date" value={moveDate} onChange={(event) => setMoveDate(event.target.value)} className={fieldClass} />
+            </label>
+          </div>
+
+          <div className="mt-6 rounded-lg bg-bone-50 p-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-500">Estimated planning range</p>
+            {estimate ? (
+              <>
+                <p className="display mt-2 text-4xl text-ink-950">{money(estimate.price_low)}–{money(estimate.price_high)}</p>
+                <p className="mt-2 text-xs text-ink-500">
+                  {truck} · {distance} · {estimate.movers} movers · approx. {estimate.hours} hours
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-ink-600">A custom quote is required for these details.</p>
+            )}
+          </div>
+
+          <a
+            href={`#contact${pickup || dropoff || moveDate ? `?pickup=${encodeURIComponent(pickup)}&dropoff=${encodeURIComponent(dropoff)}&date=${encodeURIComponent(moveDate)}&truck=${encodeURIComponent(truck)}&distance=${encodeURIComponent(distance)}` : ''}`}
+            onClick={() => {
+              const params = new URLSearchParams({ pickup, dropoff, date: moveDate, truck, distance });
+              window.sessionStorage.setItem('markys-estimate', params.toString());
+            }}
+            className="mt-5 inline-flex w-full items-center justify-center rounded-md bg-signal px-5 py-4 text-xs font-bold uppercase tracking-[0.14em] text-ink-950 transition hover:bg-ink-950 hover:text-bone-50"
+          >
+            Request my exact quote
+          </a>
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-400">
+            Planning range only. Access, inventory, packing, bulky items and date can change the final price.
+          </p>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+'''
+(root / "src/components/QuoteCalculator.tsx").write_text(calculator)
