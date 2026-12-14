@@ -485,3 +485,90 @@ join_replacement = r"].filter(Boolean).join('\n');"
 if join_needle in contact_text:
     contact_text = contact_text.replace(join_needle, join_replacement, 1)
 contact_path.write_text(contact_text)
+
+
+// AUTOMATIC_ROUTE_MILEAGE_PATCH
+# Resolve the two entered addresses to a road distance and select the matching rate band.
+# This uses public OpenStreetMap/OSRM demo services without exposing a private API key.
+# Keep the manual mileage selector as a fallback if either public service is unavailable.
+calc_path = root / "src/components/QuoteCalculator.tsx"
+calc_text = calc_path.read_text()
+calc_text = calc_text.replace(
+    "  const [dropoff, setDropoff] = useState(() => new URLSearchParams(window.location.search).get('dropoff') || '');",
+    """  const [dropoff, setDropoff] = useState(() => new URLSearchParams(window.location.search).get('dropoff') || '');
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [routeMiles, setRouteMiles] = useState<number | null>(null);
+  const [routeError, setRouteError] = useState('');"""
+)
+calc_text = calc_text.replace(
+    "  const estimate = useMemo(",
+    """  const calculateRoute = async () => {
+    if (!pickup.trim() || !dropoff.trim()) {
+      setRouteError('Enter both complete street addresses first.');
+      return;
+    }
+    setRouteLoading(true);
+    setRouteError('');
+    try {
+      const geocode = async (address: string): Promise<[number, number]> => {
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(address)}`,
+          { headers: { Accept: 'application/json' } },
+        );
+        if (!response.ok) throw new Error('Address lookup is temporarily unavailable.');
+        const matches = await response.json();
+        if (!Array.isArray(matches) || !matches.length) throw new Error(`Could not locate: ${address}`);
+        return [Number(matches[0].lon), Number(matches[0].lat)];
+      };
+
+      const [origin, destination] = await Promise.all([geocode(pickup), geocode(dropoff)]);
+      const routeResponse = await fetch(
+        `https://router.project-osrm.org/route/v1/driving/${origin.join(',')};${destination.join(',')}?overview=false&alternatives=false&steps=false`,
+        { headers: { Accept: 'application/json' } },
+      );
+      if (!routeResponse.ok) throw new Error('Road-distance lookup is temporarily unavailable.');
+      const routeData = await routeResponse.json();
+      const meters = routeData?.routes?.[0]?.distance;
+      if (typeof meters !== 'number' || !Number.isFinite(meters)) {
+        throw new Error('No driving route was returned for these addresses.');
+      }
+      const miles = meters / 1609.344;
+      setRouteMiles(miles);
+      setDistance(miles <= 15 ? DISTANCES[0] : miles <= 25 ? DISTANCES[1] : miles <= 50 ? DISTANCES[2] : DISTANCES[3]);
+    } catch (error) {
+      setRouteMiles(null);
+      setRouteError(error instanceof Error ? error.message : 'Could not calculate this route. Select mileage manually.');
+    } finally {
+      setRouteLoading(false);
+    }
+  };
+
+  const estimate = useMemo("""
+)
+calc_text = calc_text.replace(
+    """            <label className="block sm:col-span-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-500">Move date (optional)</span>""",
+    """            <div className="sm:col-span-2">
+              <button
+                type="button"
+                onClick={calculateRoute}
+                disabled={routeLoading || !pickup.trim() || !dropoff.trim()}
+                className="inline-flex w-full items-center justify-center rounded-md border border-ink-900/20 bg-bone-50 px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] text-ink-900 transition hover:bg-signal disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {routeLoading ? 'Calculating driving distance…' : 'Calculate driving distance automatically'}
+              </button>
+              {routeMiles !== null && (
+                <p className="mt-2 text-xs font-semibold text-ink-700">
+                  Estimated road distance: {routeMiles.toFixed(1)} miles one way. Mileage band updated automatically.
+                </p>
+              )}
+              {routeError && <p role="alert" className="mt-2 text-xs text-red-700">{routeError}</p>}
+              <p className="mt-2 text-[10px] leading-relaxed text-ink-400">
+                Road-distance estimate from OpenStreetMap data. If lookup is unavailable, choose the mileage band manually. Map data © OpenStreetMap contributors; routing by OSRM.
+              </p>
+            </div>
+
+            <label className="block sm:col-span-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-500">Move date (optional)</span>"""
+)
+calc_path.write_text(calc_text)
