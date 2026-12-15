@@ -772,13 +772,13 @@ contact_path = root / "src/components/Contact.tsx"
 contact_text = contact_path.read_text()
 contact_text = contact_text.replace("  urgency: string;\\n", "")
 contact_text = contact_text.replace("export default function Contact({ contact, brand, urgency }: Props) {", "export default function Contact({ contact, brand }: Props) {")
-contact_text = contact_text.replace("Brief video <span className=\\"normal-case text-ink-400\\">(optional)</span>", "Brief video and/or pictures <span className=\\"normal-case text-ink-400\\">(optional)</span>")
+contact_text = contact_text.replace("Brief video <span className=\"normal-case text-ink-400\">(optional)</span>", "Brief video and/or pictures <span className=\"normal-case text-ink-400\">(optional)</span>")
 contact_text = contact_text.replace("Attach a short video of the space", "Attach a brief video or picture of the items")
 contact_text = contact_text.replace('accept="video/*"', 'accept="video/*,image/*"')
 contact_text = contact_text.replace("Uploading your video...", "Uploading your media...")
 contact_text = contact_text.replace("That video is over 50 MB. Send me a link instead and I will watch it.", "That file is over 50 MB. Send me a link instead.")
 contact_text = contact_text.replace(
-    "              <span className=\\"font-bold\\">Heads up on extra charges:</span> the price goes up if you need moving\\n              blankets, boxes, or anything fragile or bulky that has to be wrapped. Assembling and\\n              disassembling furniture is priced separately too. Tell me what needs boxing up, wrapping or\\n              taking apart so there are no surprise fees on the invoice.",
+    "              <span className=\"font-bold\">Heads up on extra charges:</span> the price goes up if you need moving\\n              blankets, boxes, or anything fragile or bulky that has to be wrapped. Assembling and\\n              disassembling furniture is priced separately too. Tell me what needs boxing up, wrapping or\\n              taking apart so there are no surprise fees on the invoice.",
     "              Packing materials, boxes, protective wrapping for fragile or bulky items, and furniture assembly or\\n              disassembly may cost extra. Please list any such needs when requesting your quote."
 )
 contact_text = contact_text.replace(
