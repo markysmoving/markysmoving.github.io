@@ -725,3 +725,196 @@ export default function RateTable({ bands }: Props) {
 }
 '''
 (root / "src/components/RateTable.tsx").write_text(rate_table)
+
+
+# FINAL_DECEMBER_14_COPY_REFINEMENTS
+# Apply the latest approved positioning and contact details after all legacy patches.
+import re
+
+# Remove any obsolete first-quote/typical-quote price callout wherever it appears.
+for candidate in (root / "src").rglob("*"):
+    if candidate.is_file() and candidate.suffix in {".tsx", ".ts", ".jsx", ".js", ".json"}:
+        try:
+            body = candidate.read_text()
+        except UnicodeDecodeError:
+            continue
+        body = re.sub(r"\$390\\s*[–-]\\s*\$545\\s*[·|/]\\s*typical first quote\\s*\$460\\s*[–-]\\s*\$692", "", body, flags=re.I)
+        body = body.replace("$390–$545 · typical first quote $460–$692", "")
+        body = body.replace("$390-$545 · typical first quote $460-$692", "")
+        candidate.write_text(body)
+
+# The planning estimator must not ship in any form.
+landing = root / "src/pages/Landing.tsx"
+landing_text = landing.read_text()
+landing_text = landing_text.replace("import QuoteCalculator from '../components/QuoteCalculator';\\n", "")
+landing_text = landing_text.replace("        <QuoteCalculator bands={data.bands} />\\n", "")
+landing_text = landing_text.replace("        <QuoteCalculator bands={data.bands}/>\\n", "")
+landing_text = landing_text.replace("  const bigNameNote = settingValue(data, 'big_name_note');\\n", "")
+landing_text = landing_text.replace("  const urgency = settingValue(\\n    data,\\n    'urgency_note',\\n    'Good movers book 2-3 weeks out. Get your number now and pick a date you like.',\\n  );\\n", "")
+landing_text = landing_text.replace("<RateTable bands={data.bands} bigNameNote={bigNameNote} />", "<RateTable bands={data.bands} />")
+landing_text = landing_text.replace("<Contact contact={contact} brand={brand} urgency={urgency} />", "<Contact contact={contact} brand={brand} />")
+landing_text = landing_text.replace("'4.9/5 from 120+ NYC moves'", "'4.9/5 from 450+ NYC moves'")
+landing.write_text(landing_text)
+calculator = root / "src/components/QuoteCalculator.tsx"
+if calculator.exists():
+    calculator.unlink()
+
+# Update the shared contact defaults used in the footer and contact details.
+contact_lib = root / "src/lib/contact.ts"
+contact_lib_text = contact_lib.read_text()
+contact_lib_text = contact_lib_text.replace("const email = settingValue(site, 'email', 'markysmoving@gmail.com');", "const email = 'markysmoving@gmail.com';")
+contact_lib_text = contact_lib_text.replace("const hours = settingValue(site, 'service_hours', 'Mon-Sat, 7am - 9pm');", "const hours = 'Mon-Sun, 24/7';")
+contact_lib_text = contact_lib_text.replace("const city = settingValue(site, 'city', 'New York, NY');", "const city = 'New York, NY';")
+contact_lib.write_text(contact_lib_text)
+
+# Shorten the contact instructions and extra-charge explanation; retain all material conditions.
+contact_path = root / "src/components/Contact.tsx"
+contact_text = contact_path.read_text()
+contact_text = contact_text.replace("  urgency: string;\\n", "")
+contact_text = contact_text.replace("export default function Contact({ contact, brand, urgency }: Props) {", "export default function Contact({ contact, brand }: Props) {")
+contact_text = contact_text.replace("Brief video <span className=\\"normal-case text-ink-400\\">(optional)</span>", "Brief video and/or pictures <span className=\\"normal-case text-ink-400\\">(optional)</span>")
+contact_text = contact_text.replace("Attach a short video of the space", "Attach a brief video or picture of the items")
+contact_text = contact_text.replace('accept="video/*"', 'accept="video/*,image/*"')
+contact_text = contact_text.replace("Uploading your video...", "Uploading your media...")
+contact_text = contact_text.replace("That video is over 50 MB. Send me a link instead and I will watch it.", "That file is over 50 MB. Send me a link instead.")
+contact_text = contact_text.replace(
+    "              <span className=\\"font-bold\\">Heads up on extra charges:</span> the price goes up if you need moving\\n              blankets, boxes, or anything fragile or bulky that has to be wrapped. Assembling and\\n              disassembling furniture is priced separately too. Tell me what needs boxing up, wrapping or\\n              taking apart so there are no surprise fees on the invoice.",
+    "              Packing materials, boxes, protective wrapping for fragile or bulky items, and furniture assembly or\\n              disassembly may cost extra. Please list any such needs when requesting your quote."
+)
+contact_text = contact_text.replace(
+    "            Fill in what you know and pick how you want it delivered. Your details open straight in the app\\n            you choose with everything already written out.",
+    "            Send your pickup and drop-off addresses, move date, and a brief video and/or pictures of the items."
+)
+contact_path.write_text(contact_text)
+
+# Publish the exact truck base ranges with mileage tiers calculated from those bases.
+rates_path = root / "src/lib/useSite.ts"
+rates_text = rates_path.read_text()
+start = rates_text.index("const BASE_TRUCK_RATES = [")
+end = rates_text.index("];", start) + 2
+rates_text = rates_text[:start] + """const BASE_TRUCK_RATES = [
+  { truck_size: '10ft Cargo Van', price_low: 450, price_high: 650, movers: 2, hours: 3 },
+  { truck_size: '14ft Truck', price_low: 600, price_high: 850, movers: 2, hours: 4 },
+  { truck_size: '16ft Truck', price_low: 750, price_high: 1050, movers: 3, hours: 4 },
+  { truck_size: '20ft Truck', price_low: 950, price_high: 1350, movers: 3, hours: 5 },
+  { truck_size: '26ft Truck', price_low: 1200, price_high: 1750, movers: 4, hours: 6 },
+];""" + rates_text[end:]
+rates_path.write_text(rates_text)
+
+# Remove obsolete estimate and comparison content from the rate-card component.
+rate_table = r'''import { motion } from 'framer-motion';
+import type { Band } from '../lib/types';
+import { money } from '../lib/format';
+
+type Props = { bands: Band[] };
+
+export default function RateTable({ bands }: Props) {
+  const tiers = Array.from(new Set(bands.map((band) => band.distance_tier)));
+  const trucks = Array.from(new Set(bands.map((band) => band.truck_size)));
+  return (
+    <section id="rates" className="bg-bone-100 py-16 sm:py-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-flame">Rate card</p>
+          <h2 className="display mt-3 text-[clamp(2.2rem,5.4vw,3.4rem)] text-ink-950">Rates by truck size &amp; mileage</h2>
+        </div>
+        <motion.div initial={{ y: 16 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4 }}
+          className="mt-8 overflow-x-auto rounded-lg border border-ink-900/10 bg-white">
+          <table className="w-full min-w-[850px] border-collapse text-left">
+            <thead><tr className="border-b border-ink-900/10 bg-ink-950 text-bone-50">
+              <th className="px-5 py-4 text-[11px] font-bold uppercase tracking-[0.18em]">Truck size</th>
+              {tiers.map((tier) => <th key={tier} className="px-5 py-4 text-[11px] font-bold uppercase tracking-[0.18em] text-signal">{tier}</th>)}
+            </tr></thead>
+            <tbody>{trucks.map((truck) => <tr key={truck} className="border-b border-ink-900/8 last:border-0">
+              <th className="px-5 py-4 align-top"><span className="block text-sm font-bold text-ink-950">{truck}</span>
+                <span className="mt-1 block text-[11px] uppercase tracking-[0.14em] text-ink-400">{bands.find((b) => b.truck_size === truck)?.movers ?? 2} movers</span></th>
+              {tiers.map((tier) => { const band = bands.find((b) => b.distance_tier === tier && b.truck_size === truck); return (
+                <td key={tier} className="px-5 py-4 align-top">{band ? <><span className="display block text-lg text-ink-950">{money(band.price_low)}&ndash;{money(band.price_high)}</span>
+                  <span className="mt-1 block text-[11px] uppercase tracking-[0.14em] text-ink-400">{band.hours} hr min</span></> : <span className="text-xs text-ink-400">Quote required</span>}</td>
+              );})}
+            </tr>)}</tbody>
+          </table>
+        </motion.div>
+        <p className="mt-3 text-[11px] text-ink-500">One-way mileage: 0–15 mi · 16–25 mi · 26–50 mi · 51+ mi.</p>
+        <div className="mt-7 flex flex-col gap-3 border-t border-ink-900/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs leading-relaxed text-ink-500">Final pricing is confirmed by the licensed carrier after reviewing your move details.</p>
+          <a href="#contact" className="inline-flex shrink-0 items-center justify-center rounded-md bg-ink-950 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-bone-50 transition hover:bg-signal hover:text-ink-950">Request a moving quote</a>
+        </div>
+      </div>
+    </section>
+  );
+}
+'''
+(root / "src/components/RateTable.tsx").write_text(rate_table)
+
+# Make the main offer precise, concise, and consistent across the hero and proof strip.
+hero = r'''import { motion } from 'framer-motion';
+import { ArrowRight, ShieldCheck, Clock3, BadgeDollarSign } from 'lucide-react';
+import type { SiteData } from '../lib/types';
+import type { Contact } from '../lib/contact';
+import { settingValue } from '../lib/rates';
+
+type Props = { site: SiteData; contact: Contact };
+
+export default function Hero({ site, contact }: Props) {
+  const network = settingValue(site, 'network_size', '100+');
+  const proof = '4.9/5 from 450+ NYC moves';
+  return (
+    <section id="top" className="relative overflow-hidden bg-ink-950 text-bone-50">
+      <div className="absolute inset-0">
+        <img src={`${import.meta.env.BASE_URL}images/hero-nyc-move.jpg`} alt="Moving truck on a New York City street" className="h-full w-full object-cover opacity-25" />
+        <div className="absolute inset-0 bg-gradient-to-b from-ink-950/85 via-ink-950/92 to-ink-950" />
+      </div>
+      <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-28 sm:px-6 sm:pb-20 sm:pt-36 lg:px-8 lg:pt-40">
+        <div className="grid items-center gap-12 xl:grid-cols-12">
+          <div className="xl:col-span-7">
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-signal" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-signal">Moving services · New York</span>
+            </motion.div>
+            <motion.h1 initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.05 }}
+              className="display mt-7 text-[clamp(2.4rem,7vw,4.6rem)] text-bone-50">
+              NYC moving rates,<br /><span className="text-signal">with clarity and value.</span>
+            </motion.h1>
+            <motion.p initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.12 }}
+              className="mt-7 max-w-xl text-base leading-relaxed text-ink-200 sm:text-lg">
+              I work with a network of {network} licensed carriers across New York City, Long Island and White Plains to compare quotes and find competitive rates for your move.
+            </motion.p>
+            <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.18 }}
+              className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <a href="#contact" className="inline-flex items-center justify-center gap-2 rounded-md bg-signal px-7 py-4 text-sm font-bold uppercase tracking-[0.14em] text-ink-950 transition hover:bg-white">Get a moving quote <ArrowRight className="h-4 w-4" /></a>
+              <a href="#rates" className="inline-flex items-center justify-center gap-2 rounded-md border border-white/25 px-7 py-4 text-sm font-bold uppercase tracking-[0.14em] text-bone-50 transition hover:border-signal hover:text-signal">View rate card</a>
+            </motion.div>
+            <motion.ul initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.26 }}
+              className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold uppercase tracking-[0.12em] text-ink-400">
+              <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-mint" /> Licensed carriers only</li>
+              <li className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-mint" /> Replies in under 15 minutes</li>
+              <li className="flex items-center gap-2"><BadgeDollarSign className="h-4 w-4 text-mint" /> Competitive rates</li>
+            </motion.ul>
+            <p className="mt-5 text-xs text-ink-400">{proof} · 10 years in the moving industry · Reach out 24/7</p>
+          </div>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.2 }} className="xl:col-span-5">
+            <div className="rounded-xl border border-white/15 bg-ink-900/90 p-6 sm:p-7">
+              <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-signal">Moving support</p>
+              <h2 className="display mt-2 text-2xl text-bone-50">A better rate, less hassle</h2>
+              <ul className="mt-6 space-y-4 border-t border-white/10 pt-5">
+                {[`${network} licensed carriers in my network`, 'Compare carrier quotes for your move', 'Direct communication with your selected mover', 'Contact me by text, WhatsApp, Telegram or email', 'Available 24 hours a day, 7 days a week'].map((line) => (
+                  <li key={line} className="flex items-start gap-3 text-sm leading-relaxed text-ink-200"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-signal" />{line}</li>
+                ))}
+              </ul>
+              <a href="#contact" className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-md bg-signal px-5 py-3 text-xs font-bold uppercase tracking-[0.16em] text-ink-950 transition hover:bg-white">Send move details</a>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
+'''
+(root / "src/components/Hero.tsx").write_text(hero)
+
+# Update the proof line and remove reliance on any outdated 120-move default.
+proof_path = root / "src/components/ProofStrip.tsx"
+proof_text = proof_path.read_text().replace("100+ licensed carriers · Quotes in about 15 minutes", "100+ licensed carriers · Replies in under 15 minutes")
+proof_path.write_text(proof_text)
