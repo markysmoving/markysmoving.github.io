@@ -195,3 +195,9 @@ speed_html = speed_index.read_text()
 if 'rel="preload" as="image"' not in speed_html:
     speed_html = speed_html.replace("</head>", '    <link rel="preload" as="image" href="/images/hero-nyc-move.jpg" fetchpriority="high" />' + chr(10) + "  </head>", 1)
     speed_index.write_text(speed_html)
+
+# SPEED FIX - React needs camelCase fetchPriority.
+fix_hero = root / "src/components/Hero.tsx"
+fix_text = fix_hero.read_text()
+if 'fetchpriority="high"' in fix_text:
+    fix_hero.write_text(fix_text.replace('fetchpriority="high"', 'fetchPriority="high"'))
