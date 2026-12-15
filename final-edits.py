@@ -201,3 +201,41 @@ fix_hero = root / "src/components/Hero.tsx"
 fix_text = fix_hero.read_text()
 if 'fetchpriority="high"' in fix_text:
     fix_hero.write_text(fix_text.replace('fetchpriority="high"', 'fetchPriority="high"'))
+
+# ONE SITE - link every area page from the home page and from each other.
+AREA_LINKS = [("brooklyn", "Brooklyn"), ("manhattan", "Manhattan"), ("queens", "Queens"), ("bronx", "the Bronx"), ("staten-island", "Staten Island"), ("white-plains", "White Plains"), ("long-island", "Long Island")]
+
+foot_file = root / "src/components/Footer.tsx"
+foot_text = foot_file.read_text()
+if 'href="/brooklyn/"' not in foot_text:
+    foot_anchor = """<span className="text-signal">{brand.split(' ').slice(1).join(' ')}</span>
+              </span>
+            </div>
+          </div>"""
+    area_nav = """<span className="text-signal">{brand.split(' ').slice(1).join(' ')}</span>
+              </span>
+            </div>
+            <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.22em] text-signal">Service areas</p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-400">
+              <a href="/brooklyn/" className="transition hover:text-bone-50">Brooklyn</a>
+              <a href="/manhattan/" className="transition hover:text-bone-50">Manhattan</a>
+              <a href="/queens/" className="transition hover:text-bone-50">Queens</a>
+              <a href="/bronx/" className="transition hover:text-bone-50">The Bronx</a>
+              <a href="/staten-island/" className="transition hover:text-bone-50">Staten Island</a>
+              <a href="/white-plains/" className="transition hover:text-bone-50">White Plains</a>
+              <a href="/long-island/" className="transition hover:text-bone-50">Long Island</a>
+            </div>
+          </div>"""
+    if foot_anchor in foot_text:
+        foot_file.write_text(foot_text.replace(foot_anchor, area_nav, 1))
+
+area_bar = '<section class="light" style="padding:28px 0;border-top:1px solid #e6e2d8"><div class="wrap"><p style="margin:0;font-size:14px"><b>Service areas:</b> ' + ' · '.join('<a href="/' + s + '/">' + n + '</a>' for s, n in AREA_LINKS) + ' · <a href="/">New York City</a></p></div></section>'
+for s, n in AREA_LINKS:
+    ap = root / "public" / s / "index.html"
+    ah = ap.read_text()
+    if 'Service areas:' not in ah and "<footer>" in ah:
+        ap.write_text(ah.replace("<footer>", area_bar + chr(10) + "<footer>", 1))
+
+# INDEXNOW - tell Bing and other search engines about all pages at once.
+index_key = "7f3a9c2e4b6d8f10a5c7e9b1d3f5a7c9"
+(root / "public" / (index_key + ".txt")).write_text(index_key)
