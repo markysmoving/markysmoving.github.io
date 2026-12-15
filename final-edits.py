@@ -239,3 +239,5 @@ for s, n in AREA_LINKS:
 # INDEXNOW - tell Bing and other search engines about all pages at once.
 index_key = "7f3a9c2e4b6d8f10a5c7e9b1d3f5a7c9"
 (root / "public" / (index_key + ".txt")).write_text(index_key)
+
+# deploy: publish promo video
