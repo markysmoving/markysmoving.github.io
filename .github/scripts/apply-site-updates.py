@@ -963,3 +963,100 @@ proof_text = proof_path.read_text().replace(
     '100+ licensed carriers &middot; Replies in under 15 minutes'
 )
 proof_path.write_text(proof_text)
+
+
+# FINAL REQUEST — proof-point sizing, hero availability placement, and contact/footer cleanup.
+hero_path = root / "src/components/Hero.tsx"
+hero_text = hero_path.read_text()
+hero_text = hero_text.replace(
+    "const riskReversal = settingValue(\\n    site,\\n    'risk_reversal',\\n    'If the lowest quote is not right, I keep shopping for more options.',\\n  );",
+    ""
+)
+hero_text = hero_text.replace(
+    "const proof = settingValue(site, 'proof_rating', '4.9/5 from 120+ NYC moves');",
+    "const proof = '4.9/5 from 450+ NYC moves';"
+)
+hero_text = hero_text.replace(
+    '<span className="text-signal">priced with clarity.</span>',
+    '<span className="text-signal">the most affordable in NY State.</span>'
+)
+hero_text = hero_text.replace(
+    "I compare quotes from licensed carriers across New York City, Long Island and White Plains so\\n              you can choose a mover with clear pricing for your move.",
+    "I work with a network of 100+ licensed carriers across New York City, Long Island and White Plains to compare quotes and find you an affordable rate for your move."
+)
+hero_text = hero_text.replace(
+    '<BadgeDollarSign className="h-4 w-4 text-mint" /> Clear, upfront rates',
+    '<BadgeDollarSign className="h-4 w-4 text-mint" /> Competitive rates'
+)
+hero_text = hero_text.replace(
+    '              </li>\\n            </motion.ul>\\n\\n            <p className="mt-5 text-xs text-ink-400">\\n              {proof} &middot; {riskReversal}\\n            </p>',
+    '              </li>\\n              <li className="flex items-center gap-2">Reach out 24/7</li>\\n            </motion.ul>\\n\\n            <p className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold uppercase tracking-[0.12em] text-ink-400">\\n              <span>{proof}</span><span>10 years in the moving industry</span>\\n            </p>'
+)
+hero_text = hero_text.replace(
+    '                  riskReversal,',
+    "                  'Reach out 24/7',"
+)
+hero_path.write_text(hero_text)
+
+# Remove the obsolete move-details instruction/urgency copy and the extra-charge paragraph.
+contact_path = root / "src/components/Contact.tsx"
+contact_text = contact_path.read_text()
+contact_text = contact_text.replace(
+    "  urgency: string;\\n",
+    ""
+)
+contact_text = contact_text.replace(
+    "export default function Contact({ contact, brand, urgency }: Props) {",
+    "export default function Contact({ contact, brand }: Props) {"
+)
+contact_text = re.sub(
+    r'\\n          <p className="mt-3 text-sm leading-relaxed text-ink-600">.*?</p>',
+    "",
+    contact_text,
+    flags=re.S
+)
+contact_text = re.sub(
+    r'\\n          <p className="mt-4 rounded-md border border-ink-900/10 bg-bone-50 px-4 py-3 text-xs leading-relaxed text-ink-600">\\s*\\{urgency\\}\\s*</p>',
+    "",
+    contact_text
+)
+contact_text = re.sub(
+    r'\\n          <div className="mt-9 border-t border-ink-900/10 pt-6">\\s*<p className=".*?Heads up on extra charges:.*?</p>\\s*</div>',
+    "",
+    contact_text,
+    flags=re.S
+)
+contact_text = contact_text.replace(
+    "Brief video <span className=" + '"normal-case text-ink-400">(optional)</span>',
+    'Brief video and/or pictures <span className="normal-case text-ink-400">(video is optional)</span>'
+)
+contact_text = contact_text.replace(
+    "Attach a short video of the space",
+    "Attach a brief video and/or pictures of the items"
+)
+contact_text = contact_text.replace('accept="video/*"', 'accept="video/*,image/*"')
+contact_text = contact_text.replace("Uploading your video...", "Uploading your media...")
+contact_text = contact_text.replace("That video is over 50 MB. Send me a link instead and I will watch it.", "That file is over 50 MB. Send me a link instead.")
+contact_path.write_text(contact_text)
+
+# Remove the no-longer-used urgency prop and keep the requested section heading.
+landing_path = root / "src/pages/Landing.tsx"
+landing_text = landing_path.read_text()
+landing_text = re.sub(
+    r"  const urgency = settingValue\\(\\s*data,\\s*'urgency_note',\\s*'Good movers book 2-3 weeks out\\. Get your number now and pick a date you like\\.',\\s*\\);\\n",
+    "",
+    landing_text
+)
+landing_text = landing_text.replace(
+    "<Contact contact={contact} brand={brand} urgency={urgency} />",
+    "<Contact contact={contact} brand={brand} />"
+)
+landing_path.write_text(landing_text)
+
+# Footer service hours.
+contact_lib = root / "src/lib/contact.ts"
+contact_lib_text = contact_lib.read_text().replace(
+    "const hours = settingValue(site, 'service_hours', 'Mon-Sat, 7am - 9pm');",
+    "const hours = 'Mon-Sun, 24/7';"
+)
+contact_lib.write_text(contact_lib_text)
