@@ -64,3 +64,5 @@ if old_hours not in lib_text:
 contact_lib.write_text(lib_text.replace(old_hours, "const hours = 'Mon-Sun, 24/7';", 1))
 
 # Rebuild: add White Plains and Long Island pages
+
+# Rebuild: add Search Console verification file
