@@ -66,3 +66,11 @@ contact_lib.write_text(lib_text.replace(old_hours, "const hours = 'Mon-Sun, 24/7
 # Rebuild: add White Plains and Long Island pages
 
 # Rebuild: add Search Console verification file
+
+# Add the Google Analytics 4 tag to the main page and the area pages.
+ga_tag = '<script async src="https://www.googletagmanager.com/gtag/js?id=G-K7NS226WC0"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-K7NS226WC0");</script>'
+for rel in ("index.html", "public/white-plains/index.html", "public/long-island/index.html"):
+    ga_path = root / rel
+    ga_text = ga_path.read_text()
+    if "G-K7NS226WC0" not in ga_text:
+        ga_path.write_text(ga_text.replace("</head>", "  " + ga_tag + chr(10) + "  </head>", 1))
