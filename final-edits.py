@@ -183,3 +183,15 @@ for slug, name, intro, towns in AREA_PAGES:
     sitemap_urls.append('<url><loc>https://markysmoving.github.io/' + slug + '/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>')
 sitemap_text = '<?xml version="1.0" encoding="UTF-8"?>' + chr(10) + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + chr(10) + chr(10).join(sitemap_urls) + chr(10) + '</urlset>' + chr(10)
 (root / "public" / "sitemap.xml").write_text(sitemap_text)
+
+# SPEED - preload the hero image and give the browser load hints.
+speed_hero = root / "src/components/Hero.tsx"
+speed_text = speed_hero.read_text()
+if 'fetchpriority="high"' not in speed_text:
+    speed_text = speed_text.replace('alt="Moving truck on a New York City street" className="h-full w-full object-cover opacity-25"', 'alt="Moving truck on a New York City street" width="940" height="627" decoding="async" fetchpriority="high" className="h-full w-full object-cover opacity-25"', 1)
+    speed_hero.write_text(speed_text)
+speed_index = root / "index.html"
+speed_html = speed_index.read_text()
+if 'rel="preload" as="image"' not in speed_html:
+    speed_html = speed_html.replace("</head>", '    <link rel="preload" as="image" href="/images/hero-nyc-move.jpg" fetchpriority="high" />' + chr(10) + "  </head>", 1)
+    speed_index.write_text(speed_html)
