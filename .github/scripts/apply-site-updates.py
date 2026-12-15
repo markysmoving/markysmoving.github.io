@@ -921,7 +921,6 @@ proof_path.write_text(proof_text)
 
 
 # FINAL USER REQUEST — December 14 copy and alignment refinements.
-# Center the additional-charges note, clarify the optional media label, and update the hero.
 contact_path = root / "src/components/Contact.tsx"
 contact_text = contact_path.read_text()
 contact_text = contact_text.replace(
@@ -929,60 +928,38 @@ contact_text = contact_text.replace(
     "Packing materials, wrapping fragile or bulky items, and furniture assembly or disassembly may cost extra. Please list anything needing these services when requesting your quote."
 )
 contact_text = contact_text.replace(
-    "className=\\"mt-9 border-t border-ink-900/10 pt-6\\"",
-    "className=\\"mt-9 border-t border-ink-900/10 pt-6\\""
+    '<p className="rounded-md border border-flame/30 bg-flame/5 px-4 py-4 text-sm leading-relaxed text-ink-700">',
+    '<p className="rounded-md border border-flame/30 bg-flame/5 px-4 py-4 text-center text-sm leading-relaxed text-ink-700">'
 )
 contact_text = contact_text.replace(
-    "className=\\"mt-9 border-t border-ink-900/10 pt-6\\">",
-    "className=\\"mt-9 border-t border-ink-900/10 pt-6\\">"
-)
-contact_text = contact_text.replace(
-    "<p className=\\"rounded-md border border-flame/30 bg-flame/5 px-4 py-4 text-sm leading-relaxed text-ink-700\\">",
-    "<p className=\\"rounded-md border border-flame/30 bg-flame/5 px-4 py-4 text-center text-sm leading-relaxed text-ink-700\\">"
-)
-contact_text = contact_text.replace(
-    "Brief video and/or pictures <span className=\\"normal-case text-ink-400\\">(optional)</span>",
-    "Brief video and/or pictures <span className=\\"normal-case text-ink-400\\">(video is optional)</span>"
+    'Brief video and/or pictures <span className="normal-case text-ink-400">(optional)</span>',
+    'Brief video and/or pictures <span className="normal-case text-ink-400">(video is optional)</span>'
 )
 contact_path.write_text(contact_text)
 
 hero_path = root / "src/components/Hero.tsx"
 hero_text = hero_path.read_text()
 hero_text = hero_text.replace(
-    "NYC moving rates,<br /><span className=\\"text-signal\\">with clarity and value.</span>",
-    "NYC moving rates,<br /><span className=\\"text-signal\\">the most affordable in NY State.</span>"
+    '<span className="text-signal">with clarity and value.</span>',
+    '<span className="text-signal">the most affordable in NY State.</span>'
 )
 hero_text = hero_text.replace(
-    "NYC moving rates,\\n              <br />\\n              <span className=\\"text-signal\\">with clarity and value.</span>",
-    "NYC moving rates,\\n              <br />\\n              <span className=\\"text-signal\\">the most affordable in NY State.</span>"
+    '<p className="mt-5 text-xs text-ink-400">{proof} · 10 years in the moving industry · Reach out 24/7</p>',
+    '<p className="mt-5 text-xs text-ink-400">{proof} · 10 years in the moving industry</p>'
 )
 hero_text = hero_text.replace(
-    "<p className=\\"mt-5 text-xs text-ink-400\\">{proof} · 10 years in the moving industry · Reach out 24/7</p>",
-    "<p className=\\"mt-5 text-xs text-ink-400\\">{proof} · 10 years in the moving industry</p>"
+    '<li className="flex items-center gap-2"><BadgeDollarSign className="h-4 w-4 text-mint" /> Competitive rates</li>',
+    '<li className="flex items-center gap-2"><BadgeDollarSign className="h-4 w-4 text-mint" /> Competitive rates</li>\\n              <li className="flex items-center gap-2">Reach out 24/7</li>'
 )
 hero_text = hero_text.replace(
-    "{proof} &middot; {riskReversal}",
-    "{proof} &middot; 10 years in the moving industry"
+    '{proof} &middot; {riskReversal}',
+    '{proof} &middot; 10 years in the moving industry'
 )
-hero_text = hero_text.replace(
-    "              <li className=\\"flex items-center gap-2\\"><BadgeDollarSign className=\\"h-4 w-4 text-mint\\" /> Competitive rates</li>",
-    "              <li className=\\"flex items-center gap-2\\"><BadgeDollarSign className=\\"h-4 w-4 text-mint\\" /> Competitive rates</li>\\n              <li className=\\"flex items-center gap-2\\">Reach out 24/7</li>"
-)
-hero_text = hero_text.replace(
-    "                <BadgeDollarSign className=\\"h-4 w-4 text-mint\\" /> Clear, upfront rates",
-    "                <BadgeDollarSign className=\\"h-4 w-4 text-mint\\" /> Competitive rates"
-)
-# If the current hero uses the prior, formatted JSX, insert the 24/7 item directly after rates.
-if "Reach out 24/7" not in hero_text:
-    hero_text = hero_text.replace(
-        "                <BadgeDollarSign className=\\"h-4 w-4 text-mint\\" /> Competitive rates\\n              </li>",
-        "                <BadgeDollarSign className=\\"h-4 w-4 text-mint\\" /> Competitive rates\\n              </li>\\n              <li className=\\"flex items-center gap-2\\">Reach out 24/7</li>"
-    )
 hero_path.write_text(hero_text)
 
 proof_path = root / "src/components/ProofStrip.tsx"
 proof_text = proof_path.read_text().replace(
-    "100+ licensed carriers &middot; Quotes in about 15 minutes",
-    "100+ licensed carriers &middot; Replies in under 15 minutes"
+    '100+ licensed carriers &middot; Quotes in about 15 minutes',
+    '100+ licensed carriers &middot; Replies in under 15 minutes'
 )
 proof_path.write_text(proof_text)
